@@ -102,8 +102,20 @@ Una sola vez, con la app recién instalada (base vacía): ver *Pasos de corte* e
 
 ### 8. Navegador del kiosco
 
-Abrir `https://localhost:4200` en pantalla completa. Para que arranque solo: *Aplicaciones al inicio*
-de Mint con `google-chrome --kiosk https://localhost:4200` (o `chromium --kiosk ...`).
+Con el usuario del escritorio (no root), en una sesión gráfica:
+
+```bash
+./kiosko/instalar-kiosko.sh
+```
+
+- Registra `kiosko/iniciar-kiosko.sh` en *Aplicaciones al inicio*: espera a que la app responda, abre
+  Chrome en pantalla completa en `https://localhost:4200` (perfil propio, sin carteles de "restaurar
+  páginas") y lo vuelve a abrir si se cierra. Log: `~/.cache/el-halcon-kiosko.log`.
+- Apaga protector de pantalla, bloqueo y suspensión.
+- Falta a mano: *Ventana de inicio de sesión → Usuarios → Inicio de sesión automático* con ese usuario.
+- El Chrome de ese usuario tiene que confiar en la CA de mkcert (paso 3).
+- Salir para mantenimiento: `Ctrl+Alt+T` y `pkill -f iniciar-kiosko.sh; pkill -f el-halcon-kiosko`.
+- Volver a la PC normal: `./kiosko/instalar-kiosko.sh --quitar`.
 
 ## Actualizar
 
