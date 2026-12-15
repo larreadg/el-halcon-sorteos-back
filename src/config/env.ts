@@ -6,10 +6,18 @@ const envSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   // 8000: el puerto en que el front espera la API.
   PORT: z.coerce.number().int().positive().default(8000),
-  // Solo la máquina local: en la red se entra por el front (HTTPS), que reenvía /api al back.
+  // 127.0.0.1 en desarrollo (la red entra por el dev server del front). En producción, con
+  // FRONT_DIST y HTTPS, 0.0.0.0: este mismo proceso atiende a toda la red.
   HOST: z.string().min(1).default("127.0.0.1"),
+  // Certificado y clave (PEM, p. ej. de mkcert). Con los dos, el server escucha por HTTPS.
+  HTTPS_CERT: z.string().trim().min(1).optional(),
+  HTTPS_KEY: z.string().trim().min(1).optional(),
+  // Carpeta del front compilado (dist/el-halcon-sorteos-front/browser). Si está, el back lo sirve en
+  // "/" y la API queda en "/api": un solo proceso y un solo puerto.
+  FRONT_DIST: z.string().trim().min(1).optional(),
   DATABASE_URL: z.url(),
-  CORS_ORIGIN: z.url(),
+  // Solo si el front se sirve desde otro origen; con FRONT_DIST (mismo origen) no hace falta.
+  CORS_ORIGIN: z.url().optional(),
   // Registro de personas del MSPBS: usuario y contraseña de su API (Basic auth).
   WS_PERSONAS_USER: z.string().min(1),
   WS_PERSONAS_USER_PW: z.string().min(1),
@@ -20,7 +28,12 @@ const envSchema = z.object({
     .default("info"),
 });
 
-const parsed = envSchema.safeParse(process.env);
+const parsed = envSchema
+  .refine((e) => !!e.HTTPS_CERT === !!e.HTTPS_KEY, {
+    message: "HTTPS_CERT y HTTPS_KEY van juntas",
+    path: ["HTTPS_CERT"],
+  })
+  .safeParse(process.env);
 
 if (!parsed.success) {
   console.error("Variables de entorno inválidas:", z.flattenError(parsed.error).fieldErrors);

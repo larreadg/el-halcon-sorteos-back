@@ -1,10 +1,21 @@
+import { readFileSync } from "node:fs";
+import { createServer as createHttpServer } from "node:http";
+import { createServer as createHttpsServer } from "node:https";
 import { app } from "./app.js";
 import { env } from "./config/env.js";
 import { logger } from "./lib/logger.js";
 import { prisma } from "./lib/prisma.js";
 
-const server = app.listen(env.PORT, env.HOST, () => {
-  logger.info(`API escuchando en http://${env.HOST}:${env.PORT}`);
+const https = env.HTTPS_CERT && env.HTTPS_KEY;
+const server = https
+  ? createHttpsServer({ cert: readFileSync(env.HTTPS_CERT!), key: readFileSync(env.HTTPS_KEY!) }, app)
+  : createHttpServer(app);
+
+server.listen(env.PORT, env.HOST, () => {
+  logger.info(
+    { front: env.FRONT_DIST ?? null },
+    `Escuchando en ${https ? "https" : "http"}://${env.HOST}:${env.PORT}`,
+  );
 });
 
 let shuttingDown = false;

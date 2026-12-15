@@ -13,4 +13,13 @@ export default tseslint.config(
       ],
     },
   },
+  {
+    // Configuración en CommonJS (ecosystem.config.cjs de pm2).
+    files: ["**/*.cjs"],
+    languageOptions: {
+      sourceType: "commonjs",
+      globals: { require: "readonly", module: "writable", __dirname: "readonly", process: "readonly" },
+    },
+    rules: { "@typescript-eslint/no-require-imports": "off" },
+  },
 );

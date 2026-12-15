@@ -1,3 +1,4 @@
+import { resolve } from "node:path";
 import cors from "cors";
 import express from "express";
 import helmet from "helmet";
@@ -10,11 +11,29 @@ export const app = express();
 app.disable("x-powered-by");
 app.set("trust proxy", 1);
 app.use(helmet());
-app.use(cors({ origin: env.CORS_ORIGIN }));
+if (env.CORS_ORIGIN) app.use(cors({ origin: env.CORS_ORIGIN }));
 app.use(express.json({ limit: "100kb" }));
 
-// Sin prefijo /api/v1: las mismas rutas que el back PHP anterior, que es lo que consume el front.
+// El front llama a /api/... en su propio origen: en producción llega directo acá; en desarrollo, el
+// proxy de ng serve quita el prefijo. Las rutas sin prefijo quedan para ese proxy.
+app.use("/api", apiRouter);
 app.use(apiRouter);
+
+// Front compilado (producción): index.html sin caché, así un despliegue nuevo se ve al recargar; el
+// resto lleva hash en el nombre y se cachea un año. Navegación con hash (#/...): solo hace falta "/".
+if (env.FRONT_DIST) {
+  app.use(
+    express.static(resolve(env.FRONT_DIST), {
+      index: "index.html",
+      setHeaders(res, ruta) {
+        res.setHeader(
+          "Cache-Control",
+          ruta.endsWith(".html") ? "no-cache" : "public, max-age=31536000, immutable",
+        );
+      },
+    }),
+  );
+}
 
 app.use(notFoundHandler);
 app.use(errorHandler);

@@ -37,9 +37,14 @@ src/
 
 ## Contrato con el front (no romper)
 
-El front llama a `/api/...` en su propio origen (HTTPS en la red, ver `../iniciar.ps1`) y su dev server
-(`proxy.conf.json`) lo reenvía, sin el prefijo, al back en `127.0.0.1:8000`. El back escucha solo en la
-máquina local (`HOST`); las PCs de la red nunca le hablan directo. Rutas del back:
+El front llama a `/api/...` en su propio origen. Las rutas existen con y sin el prefijo `/api`:
+
+- Desarrollo (`../iniciar.ps1`): `ng serve` por HTTPS en la red; su proxy (`proxy.conf.json`) reenvía
+  `/api`, sin el prefijo, al back en `127.0.0.1:8000`.
+- Producción (`DESPLIEGUE.md`, pm2): un solo proceso, este back, sirve el front compilado
+  (`FRONT_DIST`) y `/api` por HTTPS (`HTTPS_CERT`/`HTTPS_KEY`) en el puerto 4200.
+
+Rutas (sin el prefijo):
 
 | Método | Ruta | Éxito |
 |---|---|---|
@@ -81,6 +86,7 @@ máquina local (`HOST`); las PCs de la red nunca le hablan directo. Rutas del ba
 ```bash
 npm run dev                  # tsx watch
 npm run build && npm start   # dist/server.js
+./desplegar.sh               # producción en el kiosco (pm2): ver DESPLIEGUE.md
 npm run typecheck · npm run lint · npm test
 npx prisma migrate dev --name <descripcion>
 npm run sistema:inicializar  # parámetros del sorteo que falten (idempotente)
