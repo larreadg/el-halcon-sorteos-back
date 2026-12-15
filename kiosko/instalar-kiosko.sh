@@ -32,7 +32,13 @@ if ! command -v google-chrome >/dev/null && ! command -v google-chrome-stable >/
   exit 1
 fi
 
-chmod +x "$DIR/iniciar-kiosko.sh"
+# Git ya lo trae ejecutable; si /var/app es de root, este usuario no puede cambiarle permisos (ni hace falta).
+if [[ ! -x "$DIR/iniciar-kiosko.sh" ]]; then
+  chmod +x "$DIR/iniciar-kiosko.sh" 2>/dev/null || {
+    echo "iniciar-kiosko.sh no es ejecutable y no puedo cambiarlo. Como root: chmod +x $DIR/iniciar-kiosko.sh"
+    exit 1
+  }
+fi
 mkdir -p "$(dirname "$AUTOSTART")"
 cat >"$AUTOSTART" <<EOF
 [Desktop Entry]
