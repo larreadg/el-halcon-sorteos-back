@@ -1,4 +1,10 @@
-/*.db-shm
-/*.db-wal
-/*.db
+node_modules
+dist
+coverage
 .env
+/src/generated/prisma
+
+# Base SQLite del back PHP anterior (solo para npm run sqlite:migrar)
+*.db
+*.db-shm
+*.db-wal

@@ -1,0 +1,71 @@
+// Base en snake_case (tablas y columnas); Prisma en camelCase (campos) y PascalCase singular
+// (modelos), con @@map / @map. Fechas en UTC; se presentan en hora de Asunción.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// Cliente que participa del sorteo. Se da de alta solo, la primera vez que se busca su documento,
+// con los nombres del registro de personas.
+model Cliente {
+  id           Int      @id @default(autoincrement())
+  nombres      String   @db.VarChar(100)
+  apellidos    String   @db.VarChar(100)
+  documento    String   @unique @db.VarChar(20)
+  telefono     String?  @db.VarChar(20)
+  // Texto libre, como en la versión anterior: no es FK a `ciudad`.
+  ciudad       String?  @db.VarChar(100)
+  creadoEl     DateTime @default(now()) @map("creado_el")
+  modificadoEl DateTime @updatedAt @map("modificado_el")
+  cupones      Cupon[]
+
+  @@map("cliente")
+}
+
+// Una compra registrada y la cantidad de cupones que generó. El id forma la serie impresa en cada
+// ticket (%08d-n): no se renumera.
+model Cupon {
+  id            Int      @id @default(autoincrement())
+  clienteId     Int      @map("cliente_id")
+  cliente       Cliente  @relation(fields: [clienteId], references: [id], onDelete: Restrict)
+  // Guaraníes, sin decimales. CHECK (monto_compra > 0) en la migración.
+  montoCompra   Decimal  @map("monto_compra") @db.Decimal(15, 0)
+  // CHECK (cantidad_cupon > 0) en la migración.
+  cantidadCupon Int      @map("cantidad_cupon")
+  creadoEl      DateTime @default(now()) @map("creado_el")
+
+  @@index([clienteId])
+  @@map("cupon")
+}
+
+enum ParametroTipo {
+  integer
+  real
+  text
+
+  @@map("parametro_tipo")
+}
+
+// Parámetros del sorteo (monto_por_regla, cupones_por_regla). Los carga `npm run sistema:inicializar`.
+model Parametro {
+  clave String        @id @db.VarChar(50)
+  valor String
+  tipo  ParametroTipo
+
+  @@map("parametro")
+}
+
+// Catálogo fijo de ciudades del país.
+model Ciudad {
+  id           Int    @id @default(autoincrement())
+  ciudad       String @db.VarChar(100)
+  departamento String @db.VarChar(100)
+
+  @@index([ciudad])
+  @@map("ciudad")
+}
