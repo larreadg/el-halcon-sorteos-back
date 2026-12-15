@@ -1,4 +1,5 @@
 import type { Prisma } from "../../generated/prisma/client.js";
+import { esViolacionUnicidad } from "../../lib/errores-prisma.js";
 import { prisma } from "../../lib/prisma.js";
 import type { ActualizarClienteInput } from "./cliente.schema.js";
 
@@ -24,16 +25,18 @@ export async function existe(id: number): Promise<boolean> {
 }
 
 /**
- * Alta desde el registro de personas. `upsert`: si dos búsquedas simultáneas del mismo documento
- * llegan a la vez, la segunda devuelve el cliente que creó la primera en lugar de fallar.
+ * Alta desde el registro de personas. Si dos búsquedas simultáneas del mismo documento llegan a la
+ * vez, la segunda choca con el índice único: devuelve el cliente que creó la primera en lugar de fallar.
  */
-export function crearDesdeRegistro(documento: string, nombres: string, apellidos: string) {
-  return prisma.cliente.upsert({
-    where: { documento },
-    create: { documento, nombres, apellidos },
-    update: {},
-    select: clienteSelect,
-  });
+export async function crearDesdeRegistro(documento: string, nombres: string, apellidos: string) {
+  try {
+    return await prisma.cliente.create({ data: { documento, nombres, apellidos }, select: clienteSelect });
+  } catch (err) {
+    if (!esViolacionUnicidad(err)) throw err;
+    const existente = await buscarPorDocumento(documento);
+    if (!existente) throw err;
+    return existente;
+  }
 }
 
 /** `null` si no existe. */

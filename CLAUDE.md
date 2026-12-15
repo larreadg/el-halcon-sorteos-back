@@ -1,7 +1,8 @@
 # El Halcón Sorteos — Backend
 
 API del kiosco de sorteos: busca al cliente por cédula (registro de personas del MSPBS), completa sus
-datos, registra la compra, calcula los cupones y los imprime en la térmica por CUPS.
+datos, registra la compra, calcula los cupones y los imprime en la térmica por CUPS. También entrega
+turnos de atención (A1, A2, ...; la numeración vuelve a 1 cada día) y los imprime.
 Repo hermano: `../el-halcon-sorteos-front` (Angular).
 
 Stack y convenciones espejados de `factyble-gestion-back`.
@@ -10,8 +11,8 @@ Stack y convenciones espejados de `factyble-gestion-back`.
 
 - TypeScript (strict) + Node 24, ESM (`"type": "module"`, imports relativos con `.js`)
 - Express 5
-- Prisma 7 con driver adapter `@prisma/adapter-pg` (CLI y cliente fijados en 7.x)
-- PostgreSQL
+- Prisma 7 con driver adapter `@prisma/adapter-mariadb` (el de Prisma para MySQL; CLI y cliente fijados en 7.x)
+- MySQL 8.0.16 o superior (la base que ya tiene la PC del kiosco)
 - Zod 4 (entrada y variables de entorno), pino (logs)
 
 No agregar dependencias nuevas sin preguntar primero.
@@ -36,7 +37,9 @@ src/
 
 ## Contrato con el front (no romper)
 
-El front (`src/app/services/cliente.service.ts`) consume estas rutas **sin prefijo** en el puerto 8000:
+El front llama a `/api/...` en su propio origen (HTTPS en la red, ver `../iniciar.ps1`) y su dev server
+(`proxy.conf.json`) lo reenvía, sin el prefijo, al back en `127.0.0.1:8000`. El back escucha solo en la
+máquina local (`HOST`); las PCs de la red nunca le hablan directo. Rutas del back:
 
 | Método | Ruta | Éxito |
 |---|---|---|
@@ -46,6 +49,13 @@ El front (`src/app/services/cliente.service.ts`) consume estas rutas **sin prefi
 | PUT | `/clientes/:id` | 200 · 400 · 404 |
 | POST | `/clientes/:id/cupones` | 201 · 400 (monto mínimo: el front muestra su aviso con este código) · 404 |
 | POST | `/cupones/:id/imprimir` | 200 · 404 · 500 |
+| POST | `/turnos/siguiente` `{ pc_id }` | 200 (`turno: null` si no hay pendientes) · 400 · 404 PC · 409 PC inactiva |
+| GET | `/turnos/atencion?pc_id=` | 200 · 400 · 404 PC · 409 PC inactiva |
+| GET | `/turnos/pcs` | 200 |
+| POST | `/turnos/pcs` | 201 · 400 · 409 nombre duplicado |
+| PUT | `/turnos/pcs/:id` | 200 · 400 · 404 · 409 nombre duplicado |
+| DELETE | `/turnos/pcs/:id` | 200 · 404 · 409 ya atendió turnos (se desactiva en su lugar) |
+| POST | `/turnos` | 201 (`impreso: false` si la impresora falló; el turno igual se entrega) |
 
 - Envelope: `{ code, status: "success" | "fail" | "error", message, data }` (`src/lib/response.ts`).
 - Datos inválidos → **400** (no 422).
@@ -59,6 +69,12 @@ El front (`src/app/services/cliente.service.ts`) consume estas rutas **sin prefi
 - Fechas en UTC (`creado_el`, `modificado_el`); se presentan en `America/Asuncion`.
 - `cupon.id` forma la serie impresa (`%08d-n`): nunca renumerar.
 - `CHECK` que Prisma no expresa van a mano en la migración (`--create-only`).
+- Prisma no hace `upsert` nativo en MySQL (lee y después escribe): para altas concurrentes, `create` y
+  capturar P2002; para contadores, SQL atómico (`INSERT ... ON DUPLICATE KEY UPDATE`, ver `turno.model.ts`).
+- Nada de DDL (`ALTER TABLE`, ...) dentro de una transacción: en MySQL la confirma implícitamente.
+- `SELECT ... FOR UPDATE SKIP LOCKED` con `ORDER BY`/`LIMIT` necesita un índice que cubra el orden
+  (`EXPLAIN` sin `Using filesort`): si MySQL ordena en memoria, bloquea todas las filas que lee.
+- Días (`@db.Date`) en consultas raw como texto `YYYY-MM-DD`, no como `Date`, para que la zona horaria no los corra.
 
 ## Comandos
 
@@ -69,6 +85,9 @@ npm run typecheck · npm run lint · npm test
 npx prisma migrate dev --name <descripcion>
 npm run sistema:inicializar  # parámetros del sorteo que falten (idempotente)
 npm run sqlite:migrar -- <el_halcon_sorteos.db> [--simular]   # migración única desde el back PHP
+npm run prueba:carga -- --url https://<IP>:4200/api --ca "$(mkcert -CAROOT)/rootCA.pem" --base-de-prueba \
+  [--pcs 8] [--kioscos 3] [--segundos 20] [--rafaga 100] [--documento <cédula existente>]
+  # varias PCs y kioscos a la vez; verifica invariantes. SOLO base de prueba: deja PCs y turnos.
 ```
 
 ## Reglas para el agente

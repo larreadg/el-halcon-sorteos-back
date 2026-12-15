@@ -27,3 +27,14 @@ export function formatoTicket(fecha: Date): string {
   const p = enAsuncion(fecha);
   return `${p.day}/${p.month}/${p.year} ${p.hour}:${p.minute}`;
 }
+
+/** Día calendario (`YYYY-MM-DD`) en hora de Asunción. */
+export function diaLocal(fecha: Date): string {
+  const p = enAsuncion(fecha);
+  return `${p.year}-${p.month}-${p.day}`;
+}
+
+/** Un día `YYYY-MM-DD` como `Date` a medianoche UTC, que es como Prisma lee y escribe `@db.Date`. */
+export function diaComoDate(dia: string): Date {
+  return new Date(`${dia}T00:00:00.000Z`);
+}

@@ -7,7 +7,7 @@ export default defineConfig({
     setupFiles: ["src/lib/zod.ts"],
     env: {
       NODE_ENV: "test",
-      DATABASE_URL: "postgresql://test:test@localhost:5432/test",
+      DATABASE_URL: "mysql://test:test@localhost:3306/test",
       CORS_ORIGIN: "http://localhost:4200",
       WS_PERSONAS_USER: "usuario-test",
       WS_PERSONAS_USER_PW: "clave-test",

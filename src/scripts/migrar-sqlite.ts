@@ -1,9 +1,10 @@
-// Migración única de los datos del back PHP anterior (SQLite) a PostgreSQL.
+// Migración única de los datos del back PHP anterior (SQLite) a MySQL.
 //
 //   npm run sqlite:migrar -- <ruta/el_halcon_sorteos.db> [--simular]
 //
 // - Requiere la base ya migrada (`prisma migrate deploy`) y sin clientes, cupones ni ciudades.
-// - Conserva los ids: la serie impresa en los tickets sale del id del cupón.
+// - Conserva los ids: la serie impresa en los tickets sale del id del cupón. InnoDB sigue el
+//   AUTO_INCREMENT desde el mayor id insertado, así que no hace falta ajustarlo.
 // - Las fechas del back PHP son texto `Y-m-d H:i:s` en hora de Buenos Aires (UTC-3, sin horario de
 //   verano): se guardan en UTC.
 // - Todo en una transacción: si algo falla, no queda nada a medias. Con --simular valida y muestra
@@ -123,14 +124,14 @@ async function main() {
     departamento: requerido(c.departamento, 100, `ciudad ${c.id} departamento`),
   }));
 
-  const [clientesPg, cuponesPg, ciudadesPg] = await Promise.all([
+  const [clientesDb, cuponesDb, ciudadesDb] = await Promise.all([
     prisma.cliente.count(),
     prisma.cupon.count(),
     prisma.ciudad.count(),
   ]);
-  if (clientesPg + cuponesPg + ciudadesPg > 0) {
+  if (clientesDb + cuponesDb + ciudadesDb > 0) {
     problemas.push(
-      `PostgreSQL ya tiene datos (clientes: ${clientesPg}, cupones: ${cuponesPg}, ciudades: ${ciudadesPg}): la migración es sobre una base vacía`,
+      `MySQL ya tiene datos (clientes: ${clientesDb}, cupones: ${cuponesDb}, ciudades: ${ciudadesDb}): la migración es sobre una base vacía`,
     );
   }
 
@@ -165,12 +166,6 @@ async function main() {
       for (const lote of enLotes(clientes)) await tx.cliente.createMany({ data: lote });
       for (const lote of enLotes(cupones)) await tx.cupon.createMany({ data: lote });
 
-      // Los ids se insertaron explícitos: las secuencias siguen desde el mayor.
-      for (const tabla of ["cliente", "cupon", "ciudad"] as const) {
-        await tx.$executeRawUnsafe(
-          `SELECT setval(pg_get_serial_sequence('${tabla}', 'id'), COALESCE((SELECT MAX(id) FROM "${tabla}"), 0) + 1, false)`,
-        );
-      }
 
       // Verificación dentro de la transacción: si no coincide, se deshace todo.
       const [nClientes, nCupones, nCiudades, totales] = await Promise.all([
@@ -179,14 +174,14 @@ async function main() {
         tx.ciudad.count(),
         tx.cupon.aggregate({ _sum: { montoCompra: true, cantidadCupon: true } }),
       ]);
-      const montoPg = totales._sum.montoCompra ?? new Prisma.Decimal(0);
-      const cuponesPgTotal = totales._sum.cantidadCupon ?? 0;
+      const montoDb = totales._sum.montoCompra ?? new Prisma.Decimal(0);
+      const cuponesDbTotal = totales._sum.cantidadCupon ?? 0;
       if (
         nClientes !== clientes.length ||
         nCupones !== cupones.length ||
         nCiudades !== ciudades.length ||
-        !montoPg.equals(sumaMontos) ||
-        cuponesPgTotal !== sumaCupones
+        !montoDb.equals(sumaMontos) ||
+        cuponesDbTotal !== sumaCupones
       ) {
         throw new Error("La verificación posterior no coincide con SQLite; se deshace la migración");
       }

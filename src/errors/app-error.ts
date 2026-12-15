@@ -25,6 +25,13 @@ export class NotFoundError extends AppError {
   }
 }
 
+/** La operación choca con el estado actual del recurso (duplicado, en uso). */
+export class ConflictError extends AppError {
+  constructor(message: string) {
+    super(409, message);
+  }
+}
+
 /** Un servicio externo del que depende la operación no responde o no está disponible. */
 export class ServiceUnavailableError extends AppError {
   constructor(message: string) {

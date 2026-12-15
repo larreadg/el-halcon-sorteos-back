@@ -1,7 +1,8 @@
-import { PrismaPg } from "@prisma/adapter-pg";
+import { PrismaMariaDb } from "@prisma/adapter-mariadb";
 import { PrismaClient } from "../generated/prisma/client.js";
 import { env } from "../config/env.js";
 
-const adapter = new PrismaPg({ connectionString: env.DATABASE_URL });
+// El adapter de MariaDB es el de Prisma para MySQL (también MySQL 8).
+const adapter = new PrismaMariaDb(env.DATABASE_URL);
 
 export const prisma = new PrismaClient({ adapter });

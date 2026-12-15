@@ -1,5 +1,6 @@
 // Base en snake_case (tablas y columnas); Prisma en camelCase (campos) y PascalCase singular
-// (modelos), con @@map / @map. Fechas en UTC; se presentan en hora de Asunción.
+// (modelos), con @@map / @map. Fechas en UTC; se presentan en hora de Asunción. MySQL 8.0.16 o
+// superior (los CHECK de la migración no se aplican en versiones anteriores).
 
 generator client {
   provider = "prisma-client"
@@ -7,7 +8,7 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
+  provider = "mysql"
 }
 
 // Cliente que participa del sorteo. Se da de alta solo, la primera vez que se busca su documento,
@@ -20,8 +21,8 @@ model Cliente {
   telefono     String?  @db.VarChar(20)
   // Texto libre, como en la versión anterior: no es FK a `ciudad`.
   ciudad       String?  @db.VarChar(100)
-  creadoEl     DateTime @default(now()) @map("creado_el")
-  modificadoEl DateTime @updatedAt @map("modificado_el")
+  creadoEl     DateTime @default(now()) @map("creado_el") @db.DateTime(3)
+  modificadoEl DateTime @updatedAt @map("modificado_el") @db.DateTime(3)
   cupones      Cupon[]
 
   @@map("cliente")
@@ -37,7 +38,7 @@ model Cupon {
   montoCompra   Decimal  @map("monto_compra") @db.Decimal(15, 0)
   // CHECK (cantidad_cupon > 0) en la migración.
   cantidadCupon Int      @map("cantidad_cupon")
-  creadoEl      DateTime @default(now()) @map("creado_el")
+  creadoEl      DateTime @default(now()) @map("creado_el") @db.DateTime(3)
 
   @@index([clienteId])
   @@map("cupon")
@@ -54,7 +55,7 @@ enum ParametroTipo {
 // Parámetros del sorteo (monto_por_regla, cupones_por_regla). Los carga `npm run sistema:inicializar`.
 model Parametro {
   clave String        @id @db.VarChar(50)
-  valor String
+  valor String        @db.VarChar(255)
   tipo  ParametroTipo
 
   @@map("parametro")
@@ -68,4 +69,61 @@ model Ciudad {
 
   @@index([ciudad])
   @@map("ciudad")
+}
+
+// Turno de atención que se saca en el kiosco: A1, A2, ... La numeración vuelve a 1 cada día (fecha
+// de Asunción). (fecha, numero) es único.
+model Turno {
+  id         Int         @id @default(autoincrement())
+  // Día del turno en hora de Asunción.
+  fecha      DateTime    @db.Date
+  numero     Int
+  // pendiente → atendido. Nace pendiente; pasa a atendido cuando una PC lo llama.
+  estado     TurnoEstado @default(pendiente)
+  // PC que tomó el turno; null mientras está pendiente.
+  pcId       Int?        @map("pc_id")
+  // onUpdate Restrict (no Cascade): MySQL no permite un CHECK sobre una columna con acción referencial.
+  pc         Pc?         @relation(fields: [pcId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  // Cuándo lo llamó la PC; null mientras está pendiente.
+  atendidoEl DateTime?   @map("atendido_el") @db.DateTime(3)
+  creadoEl   DateTime    @default(now()) @map("creado_el") @db.DateTime(3)
+
+  @@unique([fecha, numero])
+  // Para llamar al siguiente: con numero en el índice, el SELECT ... ORDER BY numero LIMIT 1 FOR UPDATE
+  // SKIP LOCKED recorre en orden y bloquea solo el primer pendiente libre. Sin él, MySQL ordena en
+  // memoria y bloquea todos los pendientes del día: las demás PCs reciben "no hay turnos" y el kiosco
+  // espera para insertar.
+  @@index([fecha, estado, numero])
+  @@index([pcId, fecha])
+  @@map("turno")
+}
+
+enum TurnoEstado {
+  pendiente
+  atendido
+
+  @@map("turno_estado")
+}
+
+// Puesto de atención que toma los turnos. Se da de alta y baja en /turnos/pcs. Una PC que ya atendió
+// turnos no se borra (los turnos la referencian): se desactiva.
+model Pc {
+  id           Int      @id @default(autoincrement())
+  nombre       String   @unique @db.VarChar(50)
+  activa       Boolean  @default(true)
+  creadoEl     DateTime @default(now()) @map("creado_el") @db.DateTime(3)
+  modificadoEl DateTime @updatedAt @map("modificado_el") @db.DateTime(3)
+  turnos       Turno[]
+
+  @@map("pc")
+}
+
+// Último número entregado por día. Se incrementa de forma atómica (INSERT ... ON DUPLICATE KEY UPDATE,
+// que bloquea la fila hasta el fin de la transacción), así dos pedidos simultáneos nunca reciben el
+// mismo número.
+model TurnoContador {
+  fecha  DateTime @id @db.Date
+  ultimo Int
+
+  @@map("turno_contador")
 }

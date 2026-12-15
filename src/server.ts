@@ -3,8 +3,8 @@ import { env } from "./config/env.js";
 import { logger } from "./lib/logger.js";
 import { prisma } from "./lib/prisma.js";
 
-const server = app.listen(env.PORT, () => {
-  logger.info(`API escuchando en http://localhost:${env.PORT}`);
+const server = app.listen(env.PORT, env.HOST, () => {
+  logger.info(`API escuchando en http://${env.HOST}:${env.PORT}`);
 });
 
 let shuttingDown = false;

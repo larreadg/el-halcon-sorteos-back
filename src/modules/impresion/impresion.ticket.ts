@@ -1,25 +1,12 @@
 import { formatoTicket } from "../../lib/fechas.js";
 import { formatoGuaranies } from "../../lib/montos.js";
 import type { CuponParaImpresion } from "../cupon/cupon.model.js";
+import { ALINEAR_CENTRO, ALINEAR_IZQUIERDA, CORTAR, INICIAR, aBytes, ascii } from "./impresion.escpos.js";
+
+export { ascii };
 
 /** Columnas de la impresora térmica de 80 mm (fuente A). */
 export const ANCHO = 48;
-
-// Comandos ESC/POS.
-const ESC = "\x1b";
-const GS = "\x1d";
-const INICIAR = `${ESC}@`;
-const ALINEAR_IZQUIERDA = `${ESC}a\x00`;
-const ALINEAR_CENTRO = `${ESC}a\x01`;
-const CORTAR = `${GS}V\x00`;
-
-/** Texto imprimible: sin tildes ni caracteres fuera del ASCII visible (Ñ → N). */
-export function ascii(texto: string): string {
-  return texto
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/[^\x20-\x7e]/g, "");
-}
 
 function linea(texto: string): string {
   return `${ascii(texto).slice(0, ANCHO)}\n`;
@@ -59,5 +46,5 @@ export function ticket(cupon: CuponParaImpresion, numero: number): string {
 export function tickets(cupon: CuponParaImpresion, limite: number): Buffer {
   let contenido = "";
   for (let i = 1; i <= limite; i++) contenido += ticket(cupon, i);
-  return Buffer.from(contenido, "latin1");
+  return aBytes(contenido);
 }
