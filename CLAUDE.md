@@ -62,7 +62,8 @@ Rutas (sin el prefijo):
 | DELETE | `/turnos/pcs/:id` | 200 · 404 · 409 ya atendió turnos (se desactiva en su lugar) |
 | POST | `/turnos` | 201 (`impreso: false` si la impresora falló; el turno igual se entrega) |
 | POST | `/turnos/nuevamente` `{ pc_id }` | 200 (`turno: null` si la PC no llamó ninguno hoy) · 400 · 404 PC · 409 PC inactiva |
-| GET | `/turnos/pantalla` | 200 (últimos 8 anunciados hoy; `anuncio` en ms) |
+| GET | `/turnos/pantalla` | 200 (últimos 8 anunciados hoy; `anuncio` y `ahora` en ms) |
+| GET | `/turnos/pantalla/eventos` | Server-Sent Events: el mismo estado al conectarse y en cada llamado (sin envelope), `event: latido` cada 20 s |
 | GET | `/medios/promociones` | 200 (archivos de `PROMOCIONES_DIR`) |
 | GET | `/medios/promociones/<archivo>` · `/medios/audios/tickets/t_<n>.mp3` | 200 · 404 |
 
@@ -70,6 +71,15 @@ Rutas (sin el prefijo):
 - Datos inválidos → **400** (no 422).
 - Campos en snake_case (`fecha_creacion`, `monto_compra`, `cantidad_cupon`, `cliente_id`); fechas
   `YYYY-MM-DD HH:mm:ss` en hora de Asunción; `monto_compra` como número.
+
+## Pantalla pública (relay)
+
+`src/relay`: servicio aparte (contenedor `el-halcon-turnos` en el servidor de la ferretería, detrás de
+nginx y Cloudflare en `turnos.el-halcon.com.py`). Sin base ni `src/config/env.ts`: no importar nada que
+los cargue (solo `src/lib/{sse,promociones,response,zod}`). El back del local le publica el estado de la
+pantalla (`PUT /api/estado`, `Authorization: Bearer RELAY_CLAVE`; `src/modules/turno/turno.pantalla.ts`)
+y el relay lo reenvía con las mismas rutas de pantalla y medios que el back. Despliegue:
+`relay/desplegar.ps1` y DESPLIEGUE.md, sección 10.
 
 ## Base de datos
 

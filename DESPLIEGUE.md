@@ -135,6 +135,40 @@ su audio grabado.
   relee la carpeta cada 5 minutos: no hace falta desplegar ni reiniciar.
 - **Audios:** `audios/tickets/t_<n>.mp3` (A1 a A500) están en el repo. Un turno sin audio se dice con
   la voz del navegador. Para regenerarlos (otra voz, más números): `audios/generar.py`.
+- La pantalla se actualiza al instante (canal en vivo, `/api/turnos/pantalla/eventos`), sin consultar.
+
+### 10. Pantalla pública (turnos.el-halcon.com.py)
+
+Para una TV que no puede conectarse al servidor del local (por ejemplo, el navegador de una smart TV):
+la misma pantalla, por internet, en `https://turnos.el-halcon.com.py`.
+
+```
+back del local ──PUT /api/estado (clave)──▶ relay (servidor de la ferretería) ──SSE──▶ TV
+```
+
+- **Relay:** contenedor `el-halcon-turnos` en el servidor de la ferretería (`ssh el-halcon`), en
+  `127.0.0.1:3002` detrás de nginx (`/etc/nginx/conf.d/turnos.el-halcon.com.py.conf`, copia de
+  `relay/nginx-turnos.conf`) y de Cloudflare (registro `turnos`, con proxy). Certificado de Let's
+  Encrypt por DNS de Cloudflare: se renueva solo, como el del dominio. Código: `src/relay`. No tiene
+  base: guarda en memoria el último estado y lo reenvía a las TV.
+- **Desplegar o actualizar el relay** (desde la PC de desarrollo, con los dos repos al día):
+  `.\relay\desplegar.ps1`. Compila back y front, sube el paquete a `/srv/turnos/app` y reconstruye el
+  contenedor. No toca la clave ni las promociones.
+- **Clave:** `/srv/turnos/.env` (`RELAY_CLAVE=...`, 600) en el servidor. La misma va en el `.env` del back
+  del local, junto con la URL:
+  ```
+  RELAY_URL=https://turnos.el-halcon.com.py
+  RELAY_CLAVE=<la de /srv/turnos/.env>
+  ```
+  y después `sudo pm2 restart el-halcon-sorteos`. Desde ahí, el local publica cada llamado al instante
+  y, además, cada 30 s (así el relay se pone al día solo tras un reinicio o un corte de internet). Si
+  internet se corta, el local sigue igual; la TV pública queda con el último turno hasta que vuelve.
+- **Promociones de la pantalla pública:** en el servidor, `/srv/turnos/promociones` (mismas reglas que
+  las del local), por ejemplo `scp "1 guapo.webp" el-halcon:/srv/turnos/promociones/`.
+- **Sonido:** el navegador de una smart TV también bloquea el audio hasta que alguien toca la pantalla
+  (OK en el control remoto), una vez cada vez que se abre.
+- Estado: `curl https://turnos.el-halcon.com.py/api/health` (pantallas conectadas y cuándo llegó el
+  último estado); logs: `docker logs el-halcon-turnos` en el servidor.
 
 ## Actualizar
 

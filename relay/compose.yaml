@@ -1,0 +1,44 @@
+# Relay de la pantalla de turnos pública (turnos.el-halcon.com.py). Ver DESPLIEGUE.md, sección 10.
+# En el servidor vive en /srv/turnos/app (lo reemplaza relay/desplegar.ps1); la clave, en
+# /srv/turnos/.env (600, RELAY_CLAVE=...), y las promociones en /srv/turnos/promociones.
+#
+#   docker compose up -d --build
+#   docker compose logs -f
+
+name: el-halcon-turnos
+
+services:
+  relay:
+    build: .
+    image: el-halcon-turnos:latest
+    container_name: el-halcon-turnos
+    restart: unless-stopped
+    init: true
+    env_file: ../.env
+    environment:
+      PORT: "3002"
+      HOST: 0.0.0.0
+      FRONT_DIST: /app/front
+      PROMOCIONES_DIR: /promociones
+      AUDIOS_DIR: /app/audios/tickets
+    ports:
+      # Solo loopback: hacia afuera sale por nginx (proxy_pass http://127.0.0.1:3002).
+      - "127.0.0.1:3002:3002"
+    volumes:
+      # Solo lectura: las promociones se cambian copiando archivos en el servidor.
+      - /srv/turnos/promociones:/promociones:ro,Z
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 256m
+    pids_limit: 64
+    stop_grace_period: 10s
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3002/api/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3

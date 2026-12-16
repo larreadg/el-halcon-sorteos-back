@@ -18,6 +18,10 @@ const envSchema = z.object({
   // Fotos y videos del carrusel de la pantalla de turnos (se sirven en /api/medios/promociones). Sin
   // ella, la pantalla muestra solo los turnos.
   PROMOCIONES_DIR: z.string().trim().min(1).optional(),
+  // Pantalla pública (relay en el servidor, src/relay): a dónde se publica cada llamado, p. ej.
+  // https://turnos.el-halcon.com.py, y la clave compartida con el relay. Sin ellas no se publica.
+  RELAY_URL: z.url().optional(),
+  RELAY_CLAVE: z.string().trim().min(32).optional(),
   DATABASE_URL: z.url(),
   // Solo si el front se sirve desde otro origen; con FRONT_DIST (mismo origen) no hace falta.
   CORS_ORIGIN: z.url().optional(),
@@ -35,6 +39,10 @@ const parsed = envSchema
   .refine((e) => !!e.HTTPS_CERT === !!e.HTTPS_KEY, {
     message: "HTTPS_CERT y HTTPS_KEY van juntas",
     path: ["HTTPS_CERT"],
+  })
+  .refine((e) => !!e.RELAY_URL === !!e.RELAY_CLAVE, {
+    message: "RELAY_URL y RELAY_CLAVE van juntas",
+    path: ["RELAY_URL"],
   })
   .safeParse(process.env);
 

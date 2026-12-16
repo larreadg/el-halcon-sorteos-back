@@ -5,6 +5,7 @@ import { app } from "./app.js";
 import { env } from "./config/env.js";
 import { logger } from "./lib/logger.js";
 import { prisma } from "./lib/prisma.js";
+import { detenerPantalla, iniciarPantalla } from "./modules/turno/turno.pantalla.js";
 
 const https = env.HTTPS_CERT && env.HTTPS_KEY;
 const server = https
@@ -16,6 +17,7 @@ server.listen(env.PORT, env.HOST, () => {
     { front: env.FRONT_DIST ?? null },
     `Escuchando en ${https ? "https" : "http"}://${env.HOST}:${env.PORT}`,
   );
+  iniciarPantalla();
 });
 
 let shuttingDown = false;
@@ -31,6 +33,8 @@ async function shutdown(signal: string) {
   }, 10_000);
   forceExit.unref();
 
+  // Las pantallas conectadas (streams abiertos) no dejarían cerrar el server.
+  detenerPantalla();
   server.close(async (err) => {
     await prisma.$disconnect();
     if (err) logger.error({ err }, "Error al cerrar el servidor");

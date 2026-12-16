@@ -3,6 +3,7 @@ import { formatoFechaHora } from "../../lib/fechas.js";
 import { ok } from "../../lib/response.js";
 import type { TurnoAtendido } from "./turno.model.js";
 import type { LlamarSiguienteInput } from "./turno.schema.js";
+import { avisarCambioPantalla, suscribirPantalla } from "./turno.pantalla.js";
 import * as turnoService from "./turno.service.js";
 
 function turnoAtendidoDto(t: TurnoAtendido | null) {
@@ -38,6 +39,7 @@ export const sacarTurno: RequestHandler = async (_req, res) => {
 export const llamarSiguiente: RequestHandler = async (req, res) => {
   const { pc_id } = req.body as LlamarSiguienteInput;
   const { turno, pendientes } = await turnoService.llamarSiguiente(pc_id);
+  if (turno) avisarCambioPantalla();
   ok(
     res,
     { turno: turnoAtendidoDto(turno), pendientes },
@@ -48,6 +50,7 @@ export const llamarSiguiente: RequestHandler = async (req, res) => {
 export const llamarNuevamente: RequestHandler = async (req, res) => {
   const { pc_id } = req.body as LlamarSiguienteInput;
   const { turno } = await turnoService.llamarNuevamente(pc_id);
+  if (turno) avisarCambioPantalla();
   ok(
     res,
     { turno: turnoAtendidoDto(turno) },
@@ -55,21 +58,14 @@ export const llamarNuevamente: RequestHandler = async (req, res) => {
   );
 };
 
-/**
- * Pantalla de turnos. `anuncio`: marca (ms) del último anuncio de cada turno; la pantalla anuncia los
- * que tienen una marca mayor a la última que vio (llamados nuevos y llamados nuevamente).
- */
+/** Pantalla de turnos: el estado actual (ver turnoService.estadoPantalla). */
 export const pantalla: RequestHandler = async (_req, res) => {
-  const turnos = await turnoService.pantalla();
-  ok(res, {
-    turnos: turnos.map((t) => ({
-      id: t.id,
-      codigo: turnoService.codigoTurno(t.numero),
-      numero: t.numero,
-      pc_nombre: t.pc?.nombre ?? null,
-      anuncio: t.anunciadoEl?.getTime() ?? 0,
-    })),
-  });
+  ok(res, await turnoService.estadoPantalla());
+};
+
+/** Pantalla de turnos en vivo (Server-Sent Events): el estado al conectarse y en cada llamado. */
+export const pantallaEventos: RequestHandler = async (req, res) => {
+  await suscribirPantalla(req, res);
 };
 
 export const atencion: RequestHandler = async (req, res) => {

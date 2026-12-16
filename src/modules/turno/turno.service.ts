@@ -96,6 +96,31 @@ export function pantalla(ahora = new Date()) {
   return turnoModel.anunciadosDelDia(diaComoDate(diaLocal(ahora)), TURNOS_EN_PANTALLA);
 }
 
+/**
+ * Lo que muestra la pantalla de turnos, tal cual lo reciben el front (GET /turnos/pantalla y el canal
+ * en vivo) y el relay público. `anuncio`: marca (ms) del último anuncio de cada turno; la pantalla
+ * anuncia los que tienen una marca mayor a la última que vio. `ahora`: cuándo se armó (ms), para que
+ * tras un corte la pantalla no anuncie llamados viejos.
+ */
+export type EstadoPantalla = {
+  turnos: { id: number; codigo: string; numero: number; pc_nombre: string | null; anuncio: number }[];
+  ahora: number;
+};
+
+export async function estadoPantalla(ahora = new Date()): Promise<EstadoPantalla> {
+  const turnos = await pantalla(ahora);
+  return {
+    turnos: turnos.map((t) => ({
+      id: t.id,
+      codigo: codigoTurno(t.numero),
+      numero: t.numero,
+      pc_nombre: t.pc?.nombre ?? null,
+      anuncio: t.anunciadoEl?.getTime() ?? 0,
+    })),
+    ahora: ahora.getTime(),
+  };
+}
+
 
 async function conReintentos<T>(operacion: string, fn: () => Promise<T>): Promise<T> {
   for (let intento = 1; ; intento++) {
