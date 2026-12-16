@@ -16,6 +16,7 @@ export const turnoAtendidoSelect = {
   fecha: true,
   numero: true,
   atendidoEl: true,
+  anunciadoEl: true,
   pc: { select: { id: true, nombre: true } },
 } satisfies Prisma.TurnoSelect;
 
@@ -58,7 +59,7 @@ export async function tomarSiguiente(tx: Tx, dia: string, pcId: number, ahora: D
   if (!fila) return null;
   return tx.turno.update({
     where: { id: Number(fila.id) },
-    data: { estado: "atendido", pcId, atendidoEl: ahora },
+    data: { estado: "atendido", pcId, atendidoEl: ahora, anunciadoEl: ahora },
     select: turnoAtendidoSelect,
   });
 }
@@ -72,6 +73,21 @@ export function ultimoDePc(fecha: Date, pcId: number): Promise<TurnoAtendido | n
   return prisma.turno.findFirst({
     where: { fecha, pcId, estado: "atendido" },
     orderBy: { atendidoEl: "desc" },
+    select: turnoAtendidoSelect,
+  });
+}
+
+/** Vuelve a anunciar el turno en la pantalla (la PC lo llama nuevamente). */
+export function reanunciar(id: number, ahora: Date): Promise<TurnoAtendido> {
+  return prisma.turno.update({ where: { id }, data: { anunciadoEl: ahora }, select: turnoAtendidoSelect });
+}
+
+/** Los últimos `limite` turnos anunciados en el día, el más reciente primero. */
+export function anunciadosDelDia(fecha: Date, limite: number): Promise<TurnoAtendido[]> {
+  return prisma.turno.findMany({
+    where: { fecha, anunciadoEl: { not: null } },
+    orderBy: { anunciadoEl: "desc" },
+    take: limite,
     select: turnoAtendidoSelect,
   });
 }

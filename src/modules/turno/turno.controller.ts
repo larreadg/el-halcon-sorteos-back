@@ -45,6 +45,33 @@ export const llamarSiguiente: RequestHandler = async (req, res) => {
   );
 };
 
+export const llamarNuevamente: RequestHandler = async (req, res) => {
+  const { pc_id } = req.body as LlamarSiguienteInput;
+  const { turno } = await turnoService.llamarNuevamente(pc_id);
+  ok(
+    res,
+    { turno: turnoAtendidoDto(turno) },
+    turno ? `Turno ${turnoService.codigoTurno(turno.numero)} llamado nuevamente` : "Todavía no llamaste ningún turno hoy",
+  );
+};
+
+/**
+ * Pantalla de turnos. `anuncio`: marca (ms) del último anuncio de cada turno; la pantalla anuncia los
+ * que tienen una marca mayor a la última que vio (llamados nuevos y llamados nuevamente).
+ */
+export const pantalla: RequestHandler = async (_req, res) => {
+  const turnos = await turnoService.pantalla();
+  ok(res, {
+    turnos: turnos.map((t) => ({
+      id: t.id,
+      codigo: turnoService.codigoTurno(t.numero),
+      numero: t.numero,
+      pc_nombre: t.pc?.nombre ?? null,
+      anuncio: t.anunciadoEl?.getTime() ?? 0,
+    })),
+  });
+};
+
 export const atencion: RequestHandler = async (req, res) => {
   const { pc_id } = req.query as unknown as { pc_id: number };
   const { actual, pendientes } = await turnoService.atencion(pc_id);

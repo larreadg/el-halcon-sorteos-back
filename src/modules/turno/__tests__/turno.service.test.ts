@@ -8,6 +8,8 @@ vi.mock("../turno.model.js", () => ({
   tomarSiguiente: vi.fn(),
   contarPendientes: vi.fn(),
   ultimoDePc: vi.fn(),
+  reanunciar: vi.fn(),
+  anunciadosDelDia: vi.fn(),
   enTransaccion: vi.fn((fn: (tx: unknown) => Promise<unknown>) => fn({})),
 }));
 vi.mock("../../impresion/impresion.service.js", () => ({ imprimirTurno: vi.fn() }));
@@ -16,7 +18,7 @@ vi.mock("../../pc/pc.service.js", () => ({ obtenerActiva: vi.fn() }));
 const turnoModel = await import("../turno.model.js");
 const impresionService = await import("../../impresion/impresion.service.js");
 const pcService = await import("../../pc/pc.service.js");
-const { sacarTurno, codigoTurno, llamarSiguiente, atencion } = await import("../turno.service.js");
+const { sacarTurno, codigoTurno, llamarSiguiente, atencion, llamarNuevamente, pantalla } = await import("../turno.service.js");
 
 const pc = { id: 3, nombre: "CAJA 1", activa: true, creadoEl: new Date(), modificadoEl: new Date() };
 const atendido = {
@@ -24,6 +26,7 @@ const atendido = {
   fecha: new Date("2026-12-14T00:00:00.000Z"),
   numero: 4,
   atendidoEl: new Date(),
+  anunciadoEl: new Date(),
   pc: { id: 3, nombre: "CAJA 1" },
 };
 
@@ -110,5 +113,38 @@ describe("atencion", () => {
   it("último turno de la PC y pendientes del día", async () => {
     vi.mocked(turnoModel.ultimoDePc).mockResolvedValue(atendido);
     await expect(atencion(3)).resolves.toEqual({ actual: atendido, pendientes: 2 });
+  });
+});
+
+describe("llamarNuevamente", () => {
+  it("vuelve a anunciar el último turno de la PC en el día, sin tomar otro", async () => {
+    const ahora = new Date("2026-12-15T15:00:00.000Z");
+    vi.mocked(turnoModel.ultimoDePc).mockResolvedValue(atendido);
+    vi.mocked(turnoModel.reanunciar).mockResolvedValue({ ...atendido, anunciadoEl: ahora });
+    const r = await llamarNuevamente(3, ahora);
+    expect(turnoModel.ultimoDePc).toHaveBeenCalledWith(new Date("2026-12-15T00:00:00.000Z"), 3);
+    expect(turnoModel.reanunciar).toHaveBeenCalledWith(10, ahora);
+    expect(turnoModel.tomarSiguiente).not.toHaveBeenCalled();
+    expect(r.turno?.anunciadoEl).toEqual(ahora);
+  });
+
+  it("sin turnos llamados hoy por la PC, turno null", async () => {
+    vi.mocked(turnoModel.ultimoDePc).mockResolvedValue(null);
+    await expect(llamarNuevamente(3)).resolves.toEqual({ turno: null });
+    expect(turnoModel.reanunciar).not.toHaveBeenCalled();
+  });
+
+  it("PC inactiva: 409, no anuncia", async () => {
+    vi.mocked(pcService.obtenerActiva).mockRejectedValue(new ConflictError("inactiva"));
+    await expect(llamarNuevamente(3)).rejects.toBeInstanceOf(ConflictError);
+    expect(turnoModel.reanunciar).not.toHaveBeenCalled();
+  });
+});
+
+describe("pantalla", () => {
+  it("los últimos anunciados del día de Asunción", async () => {
+    vi.mocked(turnoModel.anunciadosDelDia).mockReset().mockResolvedValue([atendido]);
+    await expect(pantalla(new Date("2026-12-15T02:30:00.000Z"))).resolves.toEqual([atendido]);
+    expect(turnoModel.anunciadosDelDia).toHaveBeenCalledWith(new Date("2026-12-14T00:00:00.000Z"), 8);
   });
 });

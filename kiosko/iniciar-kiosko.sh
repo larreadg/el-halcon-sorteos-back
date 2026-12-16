@@ -8,11 +8,14 @@
 # Para salir del kiosco (mantenimiento): Ctrl+Alt+T abre una terminal y ahí
 #   pkill -f iniciar-kiosko.sh; pkill -f el-halcon-kiosko
 #
-# Variables opcionales: KIOSKO_URL (por defecto https://localhost:4200).
+# Uso: iniciar-kiosko.sh [URL]   (por defecto https://localhost:4200; la TV de turnos:
+#      https://localhost:4200/#/pantalla). También se puede pasar en KIOSKO_URL.
 
 set -uo pipefail
 
-URL="${KIOSKO_URL:-https://localhost:4200}"
+URL="${1:-${KIOSKO_URL:-https://localhost:4200}}"
+BASE="${URL%%#*}"
+BASE="${BASE%/}"
 PERFIL="$HOME/.config/el-halcon-kiosko"
 LOG="$HOME/.cache/el-halcon-kiosko.log"
 mkdir -p "$PERFIL" "$(dirname "$LOG")"
@@ -36,7 +39,7 @@ fi
 # Espera a la app: al prender la PC, pm2 y MySQL pueden tardar más que la sesión gráfica.
 # -k solo para este chequeo de "¿ya responde?": no se manda ningún dato.
 for _ in $(seq 1 150); do
-  curl -fsk -o /dev/null --max-time 2 "$URL/api/health" && break
+  curl -fsk -o /dev/null --max-time 2 "$BASE/api/health" && break
   sleep 2
 done
 
@@ -61,6 +64,7 @@ while true; do
     --overscroll-history-navigation=0 \
     --disable-pinch \
     --password-store=basic \
+    --autoplay-policy=no-user-gesture-required \
     --check-for-update-interval=31536000
   echo "$(date '+%F %T') el navegador se cerró (código $?); se vuelve a abrir"
   sleep 3

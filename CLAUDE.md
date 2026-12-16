@@ -61,6 +61,10 @@ Rutas (sin el prefijo):
 | PUT | `/turnos/pcs/:id` | 200 · 400 · 404 · 409 nombre duplicado |
 | DELETE | `/turnos/pcs/:id` | 200 · 404 · 409 ya atendió turnos (se desactiva en su lugar) |
 | POST | `/turnos` | 201 (`impreso: false` si la impresora falló; el turno igual se entrega) |
+| POST | `/turnos/nuevamente` `{ pc_id }` | 200 (`turno: null` si la PC no llamó ninguno hoy) · 400 · 404 PC · 409 PC inactiva |
+| GET | `/turnos/pantalla` | 200 (últimos 8 anunciados hoy; `anuncio` en ms) |
+| GET | `/medios/promociones` | 200 (archivos de `PROMOCIONES_DIR`) |
+| GET | `/medios/promociones/<archivo>` · `/medios/audios/tickets/t_<n>.mp3` | 200 · 404 |
 
 - Envelope: `{ code, status: "success" | "fail" | "error", message, data }` (`src/lib/response.ts`).
 - Datos inválidos → **400** (no 422).

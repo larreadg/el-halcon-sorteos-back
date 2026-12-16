@@ -77,6 +77,26 @@ export async function atencion(pcId: number, ahora = new Date()) {
   return { actual, pendientes };
 }
 
+/**
+ * La PC vuelve a anunciar en la pantalla el último turno que llamó hoy (el cliente no se acercó). No
+ * toma un turno nuevo. `turno: null` si la PC todavía no llamó ninguno hoy.
+ */
+export async function llamarNuevamente(pcId: number, ahora = new Date()) {
+  await pcService.obtenerActiva(pcId);
+  const ultimo = await turnoModel.ultimoDePc(diaComoDate(diaLocal(ahora)), pcId);
+  if (!ultimo) return { turno: null };
+  return { turno: await turnoModel.reanunciar(ultimo.id, ahora) };
+}
+
+/** Turnos que muestra la pantalla: el que se está llamando y los anteriores. */
+export const TURNOS_EN_PANTALLA = 8;
+
+/** Los últimos turnos anunciados hoy, el más reciente (el que se está llamando) primero. */
+export function pantalla(ahora = new Date()) {
+  return turnoModel.anunciadosDelDia(diaComoDate(diaLocal(ahora)), TURNOS_EN_PANTALLA);
+}
+
+
 async function conReintentos<T>(operacion: string, fn: () => Promise<T>): Promise<T> {
   for (let intento = 1; ; intento++) {
     try {

@@ -8,6 +8,7 @@
 #   <raiz>/el-halcon-sorteos-back    (este repo)
 #   <raiz>/el-halcon-sorteos-front
 #   <raiz>/certs                     (lo crea este script con mkcert)
+#   <raiz>/promociones               (fotos y videos de la pantalla de turnos; la crea este script)
 #
 # Primera instalación (Node, MySQL, mkcert, pm2, arranque con la PC): ver DESPLIEGUE.md.
 
@@ -17,6 +18,7 @@ BACK="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 RAIZ="$(dirname "$BACK")"
 FRONT="$RAIZ/el-halcon-sorteos-front"
 CERTS="$RAIZ/certs"
+PROMOCIONES="$RAIZ/promociones"
 APP="el-halcon-sorteos"
 PUERTO=4200 # el de ecosystem.config.cjs
 
@@ -112,6 +114,7 @@ fi
 
 # --- 6. pm2 -------------------------------------------------------------------------------------
 paso "Iniciando con pm2"
+mkdir -p "$PROMOCIONES"
 cd "$BACK"
 if pm2 describe "$APP" >/dev/null 2>&1; then
   # Con certificado nuevo hace falta reiniciar (el server lo lee al arrancar); si no, reload alcanza.
@@ -145,5 +148,6 @@ printf '\n\033[35m  Listo.\033[0m\n'
 echo "    Kiosco:          https://localhost:$PUERTO"
 echo "    Desde la red:    https://$NOMBRE.local:$PUERTO   (o con la IP: $IPS)"
 echo "    Atender turnos:  https://$NOMBRE.local:$PUERTO/#/turnos/atender"
+echo "    Pantalla:        https://$NOMBRE.local:$PUERTO/#/pantalla   (promociones en $PROMOCIONES)"
 echo "    Logs:            pm2 logs $APP"
 echo "    CA para las PCs: $CAROOT/rootCA.pem"

@@ -74,19 +74,22 @@ model Ciudad {
 // Turno de atención que se saca en el kiosco: A1, A2, ... La numeración vuelve a 1 cada día (fecha
 // de Asunción). (fecha, numero) es único.
 model Turno {
-  id         Int         @id @default(autoincrement())
+  id          Int         @id @default(autoincrement())
   // Día del turno en hora de Asunción.
-  fecha      DateTime    @db.Date
-  numero     Int
+  fecha       DateTime    @db.Date
+  numero      Int
   // pendiente → atendido. Nace pendiente; pasa a atendido cuando una PC lo llama.
-  estado     TurnoEstado @default(pendiente)
+  estado      TurnoEstado @default(pendiente)
   // PC que tomó el turno; null mientras está pendiente.
-  pcId       Int?        @map("pc_id")
+  pcId        Int?        @map("pc_id")
   // onUpdate Restrict (no Cascade): MySQL no permite un CHECK sobre una columna con acción referencial.
-  pc         Pc?         @relation(fields: [pcId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  pc          Pc?         @relation(fields: [pcId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   // Cuándo lo llamó la PC; null mientras está pendiente.
-  atendidoEl DateTime?   @map("atendido_el") @db.DateTime(3)
-  creadoEl   DateTime    @default(now()) @map("creado_el") @db.DateTime(3)
+  atendidoEl  DateTime?   @map("atendido_el") @db.DateTime(3)
+  // Último anuncio en la pantalla de turnos: al llamarlo y cada vez que la PC lo llama nuevamente.
+  // La pantalla anuncia los que cambiaron desde su última consulta.
+  anunciadoEl DateTime?   @map("anunciado_el") @db.DateTime(3)
+  creadoEl    DateTime    @default(now()) @map("creado_el") @db.DateTime(3)
 
   @@unique([fecha, numero])
   // Para llamar al siguiente: con numero en el índice, el SELECT ... ORDER BY numero LIMIT 1 FOR UPDATE
@@ -95,6 +98,8 @@ model Turno {
   // espera para insertar.
   @@index([fecha, estado, numero])
   @@index([pcId, fecha])
+  // Pantalla de turnos: los últimos anunciados del día.
+  @@index([fecha, anunciadoEl])
   @@map("turno")
 }
 

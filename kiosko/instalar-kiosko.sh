@@ -2,7 +2,8 @@
 # El Halcon Sorteos - deja la PC lista como kiosco (Linux Mint, Cinnamon).
 #
 # Correr UNA vez, con el usuario del escritorio (no root), desde una sesión gráfica:
-#   ./kiosko/instalar-kiosko.sh            # instala
+#   ./kiosko/instalar-kiosko.sh            # instala (kiosco: Sacar turno / Sorteo)
+#   ./kiosko/instalar-kiosko.sh --pantalla # instala la TV de turnos (#/pantalla), con sonido
 #   ./kiosko/instalar-kiosko.sh --quitar   # deja la PC como antes (arranque normal)
 #
 # Hace:
@@ -19,6 +20,9 @@ if [[ $EUID -eq 0 ]]; then
   echo "Correlo con el usuario del escritorio, no como root."
   exit 1
 fi
+
+URL="https://localhost:4200"
+[[ "${1:-}" == "--pantalla" ]] && URL="https://localhost:4200/#/pantalla"
 
 if [[ "${1:-}" == "--quitar" ]]; then
   rm -f "$AUTOSTART"
@@ -45,13 +49,13 @@ cat >"$AUTOSTART" <<EOF
 Type=Application
 Name=El Halcon Kiosco
 Comment=Navegador del kiosco en pantalla completa
-Exec=$DIR/iniciar-kiosko.sh
+Exec="$DIR/iniciar-kiosko.sh" "$URL"
 X-GNOME-Autostart-enabled=true
 X-GNOME-Autostart-Delay=5
 NoDisplay=false
 Terminal=false
 EOF
-echo "✔ Inicio automático: $AUTOSTART"
+echo "✔ Inicio automático: $AUTOSTART ($URL)"
 
 # Pantalla siempre encendida y sin bloqueo (Cinnamon). Cada clave se ignora si no existe.
 poner() { gsettings set "$1" "$2" "$3" 2>/dev/null && echo "  $1 $2 = $3" || true; }
@@ -71,6 +75,6 @@ cat <<EOF
 Falta (una sola vez, necesita sudo): que la PC entre sola al escritorio al prenderse.
   Menú → Ventana de inicio de sesión → Usuarios → "Inicio de sesión automático" → $USER
 
-Probalo ya sin reiniciar:  $DIR/iniciar-kiosko.sh &
+Probalo ya sin reiniciar:  $DIR/iniciar-kiosko.sh "$URL" &
 Para salir del kiosco:      Ctrl+Alt+T y  pkill -f iniciar-kiosko.sh; pkill -f el-halcon-kiosko
 EOF

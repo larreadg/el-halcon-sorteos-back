@@ -117,6 +117,25 @@ Con el usuario del escritorio (no root), en una sesión gráfica:
 - Salir para mantenimiento: `Ctrl+Alt+T` y `pkill -f iniciar-kiosko.sh; pkill -f el-halcon-kiosko`.
 - Volver a la PC normal: `./kiosko/instalar-kiosko.sh --quitar`.
 
+### 9. Pantalla de turnos (TV)
+
+`https://<servidor>:4200/#/pantalla`: el turno que se está llamando, los anteriores del día y un
+carrusel de promociones. Anuncia cada turno (y cada "Llamar nuevamente" desde la PC que atiende) con
+su audio grabado.
+
+- **TV conectada al servidor:** `./kiosko/instalar-kiosko.sh --pantalla` (en lugar del kiosco).
+- **TV en otra PC Linux:** con el repo del back clonado ahí,
+  `./kiosko/iniciar-kiosko.sh "https://<ip-del-servidor>:4200/#/pantalla"` (y su Chrome confiando en la CA).
+- El script del kiosco abre Chrome con `--autoplay-policy=no-user-gesture-required`: sin eso, Chrome no
+  reproduce sonido hasta que alguien toque la pantalla. En otro navegador, la pantalla muestra
+  "Tocá para activar el sonido".
+- **Promociones:** copiar fotos (jpg, png, webp, gif) y videos (mp4, webm) a `<raiz>/promociones`
+  (`/var/app/promociones`; la crea `desplegar.sh`). Pasan en el orden de sus nombres: numerarlos
+  (`1 guapo.webp`, `2 ...`). Cada foto queda 10 s; los videos, lo que duran, sin sonido. La pantalla
+  relee la carpeta cada 5 minutos: no hace falta desplegar ni reiniciar.
+- **Audios:** `audios/tickets/t_<n>.mp3` (A1 a A500) están en el repo. Un turno sin audio se dice con
+  la voz del navegador. Para regenerarlos (otra voz, más números): `audios/generar.py`.
+
 ## Actualizar
 
 ```bash

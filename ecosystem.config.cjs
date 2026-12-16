@@ -33,6 +33,8 @@ module.exports = {
         FRONT_DIST: resolve(raiz, "el-halcon-sorteos-front/dist/el-halcon-sorteos-front/browser"),
         HTTPS_CERT: resolve(raiz, "certs/servidor.pem"),
         HTTPS_KEY: resolve(raiz, "certs/servidor-key.pem"),
+        // Fotos y videos del carrusel de la pantalla de turnos: se cambian copiando archivos.
+        PROMOCIONES_DIR: resolve(raiz, "promociones"),
         LOG_LEVEL: "info",
       },
     },

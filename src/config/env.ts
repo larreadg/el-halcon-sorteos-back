@@ -15,6 +15,9 @@ const envSchema = z.object({
   // Carpeta del front compilado (dist/el-halcon-sorteos-front/browser). Si está, el back lo sirve en
   // "/" y la API queda en "/api": un solo proceso y un solo puerto.
   FRONT_DIST: z.string().trim().min(1).optional(),
+  // Fotos y videos del carrusel de la pantalla de turnos (se sirven en /api/medios/promociones). Sin
+  // ella, la pantalla muestra solo los turnos.
+  PROMOCIONES_DIR: z.string().trim().min(1).optional(),
   DATABASE_URL: z.url(),
   // Solo si el front se sirve desde otro origen; con FRONT_DIST (mismo origen) no hace falta.
   CORS_ORIGIN: z.url().optional(),
