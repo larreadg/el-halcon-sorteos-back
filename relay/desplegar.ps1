@@ -1,4 +1,4 @@
-# Despliega el relay de la pantalla pública en el servidor (ssh el-halcon): compila el back y el
+﻿# Despliega el relay de la pantalla pública en el servidor (ssh el-halcon): compila el back y el
 # front en esta PC, sube el paquete a /srv/turnos/app y reconstruye el contenedor el-halcon-turnos.
 # No toca la clave (/srv/turnos/.env) ni las promociones (/srv/turnos/promociones).
 #
@@ -45,8 +45,15 @@ $remoto = @'
 set -euo pipefail
 test -f /srv/turnos/.env || { echo "Falta /srv/turnos/.env (RELAY_CLAVE): ver DESPLIEGUE.md" >&2; exit 1; }
 mkdir -p /srv/turnos/app /srv/turnos/promociones
+# Promociones legibles para el contenedor (usuario node, uid 1000), también lo que se copie después.
+chmod 755 /srv/turnos/promociones
+setfacl -m u:1000:rX /srv/turnos/promociones
+setfacl -d -m u:1000:rX /srv/turnos/promociones
 find /srv/turnos/app -mindepth 1 -delete
-tar -xzf /tmp/el-halcon-relay.tar.gz -C /srv/turnos/app
+# El tar de Windows guarda todo como 777: permisos explícitos. Lectura para todos (el contenedor corre
+# como el usuario node, y la umask del servidor es 027), escritura solo para root.
+tar --no-same-owner -xzf /tmp/el-halcon-relay.tar.gz -C /srv/turnos/app
+chmod -R u=rwX,go=rX /srv/turnos/app
 rm -f /tmp/el-halcon-relay.tar.gz
 cd /srv/turnos/app
 docker compose up -d --build
