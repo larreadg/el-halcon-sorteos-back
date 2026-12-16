@@ -2,6 +2,10 @@
 import "../lib/zod.js";
 import { z } from "zod";
 
+function vacioComoIndefinido(v: unknown) {
+  return typeof v === "string" && v.trim() === "" ? undefined : v;
+}
+
 const envSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   // 8000: el puerto en que el front espera la API.
@@ -20,8 +24,9 @@ const envSchema = z.object({
   PROMOCIONES_DIR: z.string().trim().min(1).optional(),
   // Pantalla pública (relay en el servidor, src/relay): a dónde se publica cada llamado, p. ej.
   // https://turnos.el-halcon.com.py, y la clave compartida con el relay. Sin ellas no se publica.
-  RELAY_URL: z.url().optional(),
-  RELAY_CLAVE: z.string().trim().min(32).optional(),
+  // Vacías (RELAY_URL=) cuentan como no definidas: el back arranca igual, sin publicar.
+  RELAY_URL: z.preprocess(vacioComoIndefinido, z.url().optional()),
+  RELAY_CLAVE: z.preprocess(vacioComoIndefinido, z.string().trim().min(32).optional()),
   DATABASE_URL: z.url(),
   // Solo si el front se sirve desde otro origen; con FRONT_DIST (mismo origen) no hace falta.
   CORS_ORIGIN: z.url().optional(),

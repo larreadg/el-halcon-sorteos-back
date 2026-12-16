@@ -2,7 +2,7 @@
 #   package.json, package-lock.json  (este directorio)
 #   dist/      back compilado (npm run build); se ejecuta solo dist/relay/servidor.js
 #   front/     front compilado (dist/el-halcon-sorteos-front/browser)
-#   audios/    audios/tickets del back
+#   audios/    audios/tickets y audios/efectos del back
 FROM node:24-alpine
 WORKDIR /app
 ENV NODE_ENV=production

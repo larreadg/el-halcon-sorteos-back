@@ -36,6 +36,7 @@ Copy-Item "$PSScriptRoot\Dockerfile", "$PSScriptRoot\compose.yaml", "$PSScriptRo
 Copy-Item -Recurse "$back\dist" "$tmp\dist"
 Copy-Item -Recurse "$front\dist\el-halcon-sorteos-front\browser" "$tmp\front"
 Copy-Item -Recurse "$back\audios\tickets" "$tmp\audios\tickets"
+Copy-Item -Recurse "$back\audios\efectos" "$tmp\audios\efectos"
 
 Invoke-Paso 'Empaquetando' { tar -czf $paquete -C $tmp . }
 Invoke-Paso "Subiendo a $Servidor" { & $scp -q $paquete "${Servidor}:/tmp/el-halcon-relay.tar.gz" }

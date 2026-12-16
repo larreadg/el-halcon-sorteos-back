@@ -1,5 +1,5 @@
 import { createHash, timingSafeEqual } from "node:crypto";
-import { resolve } from "node:path";
+import { join, resolve } from "node:path";
 import express, { type RequestHandler } from "express";
 import helmet from "helmet";
 import { z } from "zod";
@@ -13,11 +13,12 @@ import { CanalSse } from "../lib/sse.js";
  * (PUT /api/estado, con la clave compartida) y lo reenvía al instante a las pantallas conectadas.
  * Sirve la misma pantalla del front (#/pantalla) con las mismas rutas que el back del local:
  *   GET /api/turnos/pantalla[/eventos]  ·  GET /api/medios/promociones[/<archivo>]
- *   GET /api/medios/audios/tickets/t_<n>.mp3
+ *   GET /api/medios/audios/{tickets/t_<n>,efectos/timbre}.mp3
  */
 export type OpcionesRelay = {
   /** Clave que manda el local en `Authorization: Bearer <clave>`. */
   clave: string;
+  /** Carpeta audios del back: tickets/ (t_<n>.mp3) y efectos/ (timbre.mp3). */
   audiosDir: string;
   /** Front compilado (dist/el-halcon-sorteos-front/browser). */
   frontDist?: string;
@@ -103,7 +104,8 @@ export function crearRelay(op: OpcionesRelay) {
   app.get("/api/medios/promociones", async (_req, res) => {
     ok(res, await listarPromociones(op.promocionesDir));
   });
-  app.use("/api/medios/audios/tickets", medioEstatico(op.audiosDir));
+  app.use("/api/medios/audios/tickets", medioEstatico(join(op.audiosDir, "tickets")));
+  app.use("/api/medios/audios/efectos", medioEstatico(join(op.audiosDir, "efectos")));
   if (op.promocionesDir) app.use("/api/medios/promociones", medioEstatico(op.promocionesDir));
   app.use("/api", (_req, res) => {
     fallo(res, 404, "No encontrado");

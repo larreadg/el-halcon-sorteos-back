@@ -65,7 +65,7 @@ Rutas (sin el prefijo):
 | GET | `/turnos/pantalla` | 200 (últimos 8 anunciados hoy; `anuncio` y `ahora` en ms) |
 | GET | `/turnos/pantalla/eventos` | Server-Sent Events: el mismo estado al conectarse y en cada llamado (sin envelope), `event: latido` cada 20 s |
 | GET | `/medios/promociones` | 200 (archivos de `PROMOCIONES_DIR`) |
-| GET | `/medios/promociones/<archivo>` · `/medios/audios/tickets/t_<n>.mp3` | 200 · 404 |
+| GET | `/medios/promociones/<archivo>` · `/medios/audios/tickets/t_<n>.mp3` · `/medios/audios/efectos/timbre.mp3` | 200 · 404 |
 
 - Envelope: `{ code, status: "success" | "fail" | "error", message, data }` (`src/lib/response.ts`).
 - Datos inválidos → **400** (no 422).

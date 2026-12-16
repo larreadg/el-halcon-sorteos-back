@@ -8,8 +8,9 @@ import { crearRelay, type EstadoRelay } from "../relay.js";
 
 const CLAVE = "x".repeat(40);
 const dir = mkdtempSync(join(tmpdir(), "relay-"));
-for (const d of ["audios", "promos", "front"]) mkdirSync(join(dir, d));
-writeFileSync(join(dir, "audios", "t_1.mp3"), "mp3");
+for (const d of ["audios/tickets", "audios/efectos", "promos", "front"]) mkdirSync(join(dir, d), { recursive: true });
+writeFileSync(join(dir, "audios", "tickets", "t_1.mp3"), "mp3");
+writeFileSync(join(dir, "audios", "efectos", "timbre.mp3"), "mp3");
 writeFileSync(join(dir, "promos", "2.jpg"), "jpg");
 writeFileSync(join(dir, "promos", "notas.txt"), "no");
 writeFileSync(join(dir, "front", "index.html"), "<html>pantalla</html>");
@@ -107,6 +108,7 @@ describe("relay de la pantalla", () => {
   it("sirve audios, promociones y la pantalla", async () => {
     expect((await fetch(`${base}/api/medios/audios/tickets/t_1.mp3`)).status).toBe(200);
     expect((await fetch(`${base}/api/medios/audios/tickets/t_9.mp3`)).status).toBe(404);
+    expect((await fetch(`${base}/api/medios/audios/efectos/timbre.mp3`)).status).toBe(200);
     const promos = (await (await fetch(`${base}/api/medios/promociones`)).json()) as { data: unknown };
     expect(promos.data).toEqual([{ archivo: "2.jpg", tipo: "imagen" }]);
     expect((await fetch(`${base}/api/medios/promociones/2.jpg`)).status).toBe(200);

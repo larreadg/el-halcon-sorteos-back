@@ -21,7 +21,7 @@ const env = z
       .string()
       .trim()
       .min(1)
-      .default(fileURLToPath(new URL("../../audios/tickets", import.meta.url))),
+      .default(fileURLToPath(new URL("../../audios", import.meta.url))),
     LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"]).default("info"),
   })
   .safeParse(process.env);

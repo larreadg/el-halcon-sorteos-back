@@ -134,7 +134,8 @@ su audio grabado.
   (`1 guapo.webp`, `2 ...`). Cada foto queda 10 s; los videos, lo que duran, sin sonido. La pantalla
   relee la carpeta cada 5 minutos: no hace falta desplegar ni reiniciar.
 - **Audios:** `audios/tickets/t_<n>.mp3` (A1 a A500) están en el repo. Un turno sin audio se dice con
-  la voz del navegador. Para regenerarlos (otra voz, más números): `audios/generar.py`.
+  la voz del navegador. Para regenerarlos (otra voz, más números): `audios/generar.py`. Antes de cada
+  anuncio suena `audios/efectos/timbre.mp3` (el timbre del sistema anterior).
 - La pantalla se actualiza al instante (canal en vivo, `/api/turnos/pantalla/eventos`), sin consultar.
 
 ### 10. Pantalla pública (turnos.el-halcon.com.py)
